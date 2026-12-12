@@ -68,6 +68,17 @@ object Policy {
         return uri.getQueryParameter(param)?.let(Uri::parse)
     }
 
+    /** Short-video feeds, never shown: YouTube Shorts, Instagram and Facebook Reels. */
+    fun isShorts(uri: Uri): Boolean {
+        val path = uri.path.orEmpty().lowercase()
+        return when (network(uri)) {
+            "youtube" -> path == "/shorts" || path.startsWith("/shorts/")
+            "instagram", "facebook" -> Regex("^/(reels?)(/|$)").containsMatchIn(path) ||
+                Regex("^/[^/]+/reels?(/|$)").containsMatchIn(path)
+            else -> false
+        }
+    }
+
     fun isAuth(uri: Uri) = authPatterns.any { pattern ->
         val host = pattern.substringBefore('/')
         val path = pattern.substringAfter('/', "")

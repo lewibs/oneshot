@@ -7,20 +7,13 @@ A minimal Android browser for looking things up without getting pulled in. You o
 ## How it works
 
 - **Home screen:** a search box and your last five searches, each with an X to delete it. Nothing else.
-- **One page at a time:** no tabs, no feed, no bookmarks. A search opens Google results; a link opens that page.
+- **Pages look normal:** Google and every other site are shown as they are, with their own headers and styles. There's no OneShot address bar; search again from Google's own search box, or press Back to return home.
 - **Back:** from a site, Back returns to the Google results; from the results, it returns to the OneShot home screen. From Google's AI Mode chat, Back returns to the results it was opened from.
-- **Top bar:** shows the current search or address, with an X to start a new search. It slides away as you scroll down and back as you scroll up.
 - **Default browser:** OneShot can be set as Android's default browser, and also handles shared text and web searches from other apps.
 
-## Google, trimmed to a search tool
-
-- Google's header (logo, menu, Sign in) is hidden on the results page, in AI Mode and in the AI Mode panel; the tabs (All, Images, AI Mode, ...) stay.
-- In dark mode, Google's pages are recolored to OneShot's black from the first frame, with no flash of Google's own colors.
-- Blue links fade from the logo's purple to its blue.
-
-This is done by a script injected into Google's pages (`GOOGLE_SCRIPT` in `MainActivity.kt`). It matches Google's colors and page structure, so a Google redesign can bring back parts of Google's own look until the script is updated. The page always keeps working.
-
 ## What's blocked
+
+**Shorts and Reels** never open: YouTube Shorts, Instagram Reels and Facebook Reels, whether from a link, a search result or inside the site.
 
 **Social sites** are locked to the page you opened:
 
