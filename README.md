@@ -7,7 +7,8 @@ A minimal Android browser for looking things up without getting pulled in. You o
 ## How it works
 
 - **Home screen:** a search box and your last five searches, each with an X to delete it. Nothing else.
-- **Pages look normal:** Google and every other site are shown as they are, with their own headers and styles. There's no OneShot address bar; search again from Google's own search box, or press Back to return home.
+- **Pages look normal:** Google and every other site are shown as they are, with their own headers and styles.
+- **Top bar:** shows the page's full address, kept current as you move around a site. Tap it to select the address and copy it, or type over it to search. The logo repeats your last search; the X clears the box. The bar slides away as you scroll down and back as you scroll up.
 - **Back:** from a site, Back returns to the Google results; from the results, it returns to the OneShot home screen. From Google's AI Mode chat, Back returns to the results it was opened from.
 - **Default browser:** OneShot can be set as Android's default browser, and also handles shared text and web searches from other apps.
 

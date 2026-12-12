@@ -59,6 +59,15 @@ class MainActivity : Activity() {
     private var lockUrl: String? = null
     private var searchMode = false
     private var currentUrl: String? = null
+        set(value) {
+            field = value
+            showAddress()
+        }
+
+    // Address bar over the page, and its text box.
+    private var topBar: View? = null
+    private var address: EditText? = null
+    private var topBarShown = true
 
     // Infinite-scroll detection for pages not on the feed list.
     private var pageHeight = 0
@@ -114,6 +123,7 @@ class MainActivity : Activity() {
         when {
             fullscreenView != null -> fullscreenCallback?.onCustomViewHidden()
             popup != null -> closePopup()
+            address?.hasFocus() == true -> address?.clearFocus()
             w != null -> goBack(w)
             else -> finish()
         }
@@ -139,6 +149,8 @@ class MainActivity : Activity() {
         // From Google results, back always means back to the search box, not an earlier search.
         if (i < 0 || searchMode) {
             web = null
+            topBar = null
+            address = null
             w.destroy()
             showStart()
             return
@@ -281,11 +293,96 @@ class MainActivity : Activity() {
 
         val w = web ?: newWebView(PageClient()).also {
             web = it
-            it.setOnScrollChangeListener { v, x, y, _, _ -> capScroll(v, x, y) }
+            it.setOnScrollChangeListener { v, x, y, _, oldY ->
+                capScroll(v, x, y)
+                slideTopBar(y, y - oldY)
+            }
             root.removeAllViews()
             root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addTopBar(it)
         }
         w.loadUrl(url)
+    }
+
+    // ---- Address bar ----
+
+    private fun addTopBar(w: WebView) {
+        val bar = layoutInflater.inflate(R.layout.top_bar, root, false)
+        val input = bar.findViewById<EditText>(R.id.address)
+        root.addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        topBar = bar
+        address = input
+        topBarShown = true
+        // The page sits below the bar; moving it rather than resizing it keeps scrolling smooth.
+        bar.post { w.translationY = bar.height.toFloat(); fitUnderBar(w, bar.height) }
+
+        // The X empties the box and starts typing a new search.
+        val clear = bar.findViewById<View>(R.id.clear)
+        clear.setOnClickListener {
+            input.requestFocus()
+            input.text.clear()
+        }
+        input.doAfterTextChanged { clear.visibility = if (it.isNullOrEmpty()) View.GONE else View.VISIBLE }
+
+        input.setOnFocusChangeListener { _, focused ->
+            val ime = getSystemService(InputMethodManager::class.java)
+            if (focused) {
+                // The page's full address, selected: copy it, or type over it to search.
+                input.setText(currentUrl.orEmpty())
+                input.selectAll()
+                ime.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+            } else {
+                ime.hideSoftInputFromWindow(input.windowToken, 0)
+                showAddress()
+            }
+        }
+        input.setOnEditorActionListener { _, _, _ ->
+            if (input.text.isNotBlank()) {
+                val text = input.text.toString()
+                input.clearFocus()
+                search(text)
+            }
+            true
+        }
+        bar.findViewById<View>(R.id.search_again).setOnClickListener {
+            lastSearch.takeIf { it.isNotEmpty() }?.let(::search) ?: input.requestFocus()
+        }
+        showAddress()
+    }
+
+    /** Shows the page's full address, kept current as the page changes it, unless you're typing. */
+    private fun showAddress() {
+        val input = address ?: return
+        if (input.hasFocus()) return
+        val url = currentUrl.orEmpty()
+        if (input.text.toString() != url) input.setText(url)
+    }
+
+    /** Hides the bar while scrolling down the page and brings it back when scrolling up. */
+    private fun slideTopBar(y: Int, dy: Int) {
+        val bar = topBar ?: return
+        val w = web ?: return
+        val show = when {
+            address?.hasFocus() == true || y <= 0 -> true
+            dy > BAR_SLOP -> false
+            dy < -BAR_SLOP -> true
+            else -> return
+        }
+        if (show == topBarShown) return
+        topBarShown = show
+        val h = bar.height.toFloat()
+        bar.animate().translationY(if (show) 0f else -h).setDuration(BAR_ANIM_MS).start()
+        if (!show) fitUnderBar(w, 0)
+        w.animate().translationY(if (show) h else 0f).setDuration(BAR_ANIM_MS)
+            .withEndAction { if (show && topBarShown) fitUnderBar(w, bar.height) }.start()
+    }
+
+    /** Shortens the page by the bar's height while the bar shows, so nothing pinned to its bottom is cut off. */
+    private fun fitUnderBar(w: WebView, barHeight: Int) {
+        val params = w.layoutParams as FrameLayout.LayoutParams
+        if (params.bottomMargin == barHeight) return
+        params.bottomMargin = barHeight
+        w.layoutParams = params
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -570,6 +667,8 @@ class MainActivity : Activity() {
         private const val LAST_SEARCH = "last_search"
         private const val RECENT_SEARCHES = "recent_searches"
         private const val MAX_RECENT = 5
+        private const val BAR_SLOP = 6
+        private const val BAR_ANIM_MS = 180L
         private const val SHORTS_BLOCKED = "Blocked: no Shorts or Reels"
     }
 }
